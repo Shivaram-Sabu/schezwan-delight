@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View, FlatList, TouchableOpacity, SafeAreaView, Alert, Platform, StatusBar as RNStatusBar, Image, ActivityIndicator } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { signOut } from 'firebase/auth';
 import { collection, query, where, onSnapshot, doc, updateDoc, deleteDoc } from 'firebase/firestore';
-import { db } from '../../firebaseConfig';
+import { auth, db } from '../../firebaseConfig';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { formatBillNumber, OrderRecord } from '../utils/salesUtils';
 import { assignBillNumberIfMissing } from '../utils/billCounter';
@@ -176,6 +177,28 @@ export default function Dashboard() {
     }
   };
 
+  const handleSignOut = () => {
+    const performSignOut = async () => {
+      try {
+        await signOut(auth);
+      } catch {
+        if (Platform.OS === 'web') window.alert('Could not sign out. Please try again.');
+        else Alert.alert('Error', 'Could not sign out. Please try again.');
+      }
+    };
+
+    if (Platform.OS === 'web') {
+      if (window.confirm('Sign out of the owner dashboard?')) {
+        performSignOut();
+      }
+    } else {
+      Alert.alert('Sign Out', 'Sign out of the owner dashboard?', [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Sign Out', style: 'destructive', onPress: performSignOut },
+      ]);
+    }
+  };
+
   const renderPendingSection = () => {
     if (pendingOrders.length === 0) return null;
 
@@ -342,6 +365,15 @@ export default function Dashboard() {
           </View>
         </View>
       </View>
+
+      <View style={styles.sessionBar}>
+        <Text style={styles.sessionEmail} numberOfLines={1}>
+          👤 {auth.currentUser?.email || 'Owner'}
+        </Text>
+        <TouchableOpacity style={styles.signOutBtn} onPress={handleSignOut} activeOpacity={0.8}>
+          <Text style={styles.signOutBtnText}>Sign Out</Text>
+        </TouchableOpacity>
+      </View>
       
       <View style={styles.navStrip}>
         <TouchableOpacity style={[styles.navBtn, { borderLeftColor: '#3b82f6' }]} onPress={() => router.push('/pos')}>
@@ -429,6 +461,11 @@ const styles = StyleSheet.create({
   printerDot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: '#22c55e' },
   liveBadge: { backgroundColor: 'rgba(34, 197, 94, 0.1)', paddingVertical: 4, paddingHorizontal: 8, borderRadius: 12 },
   liveBadgeText: { color: '#22c55e', fontSize: 12, fontWeight: '700' },
+
+  sessionBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 7, backgroundColor: '#faf5e4', borderBottomWidth: 1, borderBottomColor: '#eee6ce' },
+  sessionEmail: { flex: 1, fontSize: 12, fontWeight: '700', color: '#64748b' },
+  signOutBtn: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#fecaca', paddingVertical: 4, paddingHorizontal: 10, borderRadius: 8 },
+  signOutBtnText: { fontSize: 11, fontWeight: '800', color: '#B82A2B' },
 
   printBanner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 9, borderRadius: 10, borderWidth: 1, marginBottom: 8, gap: 8 },
   printBannerError: { backgroundColor: '#fef2f2', borderColor: '#fecaca' },
