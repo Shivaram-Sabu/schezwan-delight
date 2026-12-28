@@ -48,6 +48,13 @@ export default function CustomerMenu() {
   const logoScale = useRef(new Animated.Value(0)).current;
   const logoOpacity = useRef(new Animated.Value(0)).current;
 
+  // Keep web tab title synced with brand name
+  useEffect(() => {
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      document.title = 'Schezwan Delight';
+    }
+  }, []);
+
   // Trigger Logo Animation on Load
   useEffect(() => {
     Animated.parallel([
@@ -197,13 +204,13 @@ export default function CustomerMenu() {
 
   return (
     <SafeAreaView style={styles.container} onTouchStart={updateActivity}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       
-      {/* Animated Header with Match to POS App */}
+      {/* Animated Header with KM Branding */}
       <View style={styles.header}>
         <View style={styles.brandContainer}>
           <Animated.Image 
-            source={require('../../assets/logo.png')} 
+            source={require('../../assets/logo-transparent.png')} 
             style={[
               styles.logo, 
               { 
@@ -213,13 +220,13 @@ export default function CustomerMenu() {
             ]} 
             resizeMode="contain"
           />
-          <View>
-            <Text style={styles.brandTitle}>Schezwan</Text>
+          <View style={styles.brandTextBlock}>
+            <Text style={styles.brandTitle} numberOfLines={1}>Schezwan</Text>
             <Text style={styles.brandSubtitle}>DELIGHT</Text>
           </View>
         </View>
         <View style={styles.tableBadge}>
-          <Text style={styles.tableBadgeText}>📍 {tableId}</Text>
+          <Text style={styles.tableBadgeText} numberOfLines={1}>📍 {tableId}</Text>
         </View>
       </View>
 
@@ -318,13 +325,14 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#FAF6EC', paddingTop: Platform.OS === 'android' ? RNStatusBar.currentHeight : 0 },
   
   // Header and Animated Logo Styles
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, backgroundColor: '#141414' },
-  brandContainer: { flexDirection: 'row', alignItems: 'center' },
-  logo: { width: 44, height: 44, marginRight: 12, borderRadius: 22, backgroundColor: '#FAF6EC' }, // Background color ensures visibility while bouncing in
-  brandTitle: { fontSize: 20, fontWeight: '900', color: '#FAF6EC', lineHeight: 22 },
-  brandSubtitle: { fontSize: 10, fontWeight: '800', color: '#C11E1E', letterSpacing: 3 },
-  tableBadge: { backgroundColor: '#F0E8D5', paddingVertical: 6, paddingHorizontal: 12, borderRadius: 8 },
-  tableBadgeText: { color: '#141414', fontWeight: '800', fontSize: 13 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 14, backgroundColor: '#FEFBEF', borderBottomWidth: 1, borderBottomColor: '#f3f1e9' },
+  brandContainer: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
+  brandTextBlock: { flexShrink: 1 },
+  logo: { width: 40, height: 40 },
+  brandTitle: { fontSize: 20, fontWeight: '900', color: '#1A0E00', lineHeight: 22 },
+  brandSubtitle: { fontSize: 10, fontWeight: '800', color: '#B82A2B', letterSpacing: 3 },
+  tableBadge: { backgroundColor: '#F0E8D5', paddingVertical: 6, paddingHorizontal: 10, borderRadius: 8, borderWidth: 1, borderColor: '#DED3BF', flexShrink: 0 },
+  tableBadgeText: { color: '#1A0E00', fontWeight: '800', fontSize: 12 },
   
   filterStrip: { flexDirection: 'row', padding: 12, backgroundColor: '#F0E8D5', borderBottomWidth: 1, borderBottomColor: '#DED3BF' },
   filterBtn: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: 8, backgroundColor: '#FAF6EC', marginHorizontal: 4, borderWidth: 1, borderColor: '#DED3BF' },

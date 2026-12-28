@@ -22,6 +22,8 @@ export default function RootLayout() {
         <Stack.Screen name="index" />
         <Stack.Screen name="menu" />
         <Stack.Screen name="analytics" />
+        <Stack.Screen name="history" />
+        <Stack.Screen name="printer" />
         <Stack.Screen name="pos" />
       </Stack>
       

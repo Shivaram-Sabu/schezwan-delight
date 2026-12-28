@@ -14,9 +14,16 @@
     "android": {
       "package": "com.schezwandelight.ownerapp",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/logo.png",
-        "backgroundColor": "#FEFBEF"
-      }
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FFFFFF"
+      },
+      "permissions": [
+        "android.permission.BLUETOOTH",
+        "android.permission.BLUETOOTH_ADMIN",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.BLUETOOTH_CONNECT",
+        "android.permission.BLUETOOTH_SCAN"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -37,12 +44,13 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/logo.png",
+          "image": "./assets/logo-transparent.png",
           "backgroundColor": "#FEFBEF",
           "imageWidth": 200
         }
       ],
-      "expo-build-properties"
+      "expo-build-properties",
+      "./plugins/withBluetoothPermissions"
     ]
   }
 }

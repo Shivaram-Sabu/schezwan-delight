@@ -5,8 +5,8 @@ BASE_URL = "https://schezwan-delight.vercel.app"
 print("Generating table QR codes...")
 
 for table_num in range(1, 11):
-    # Construct the unique URL for each table
-    target_url = f"{BASE_URL}/order?table={table_num}"
+    # Construct the unique URL for each table pointing directly to the root
+    target_url = f"{BASE_URL}/?table={table_num}"
     
     # Configure QR code properties for high quality printing
     qr = qrcode.QRCode(
