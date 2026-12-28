@@ -1,3 +1,4 @@
 .vercel
 
 .firebase/
+owner-app/firestore.rules

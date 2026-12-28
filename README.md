@@ -43,6 +43,7 @@ A full-stack restaurant Point of Sale (POS) and digital table-ordering platform 
 - Responsive branding and app icons prepared for web and mobile browser viewing.
 
 ### Owner POS & Dashboard (`owner-app`)
+- **Owner Authentication & Access Control:** Firebase Email/Password login-only flow (`OwnerLoginScreen.tsx`) with persistent sessions (`AsyncStorage` via `firebase/auth/react-native` on Android/iOS, default browser persistence on web), an auth-gated Expo Router stack (`_layout.tsx`) that prevents Firestore `onSnapshot` listeners from attaching before sign-in, and a header Sign Out control with confirmation.
 - **Live Order Queue:** Real-time Firestore listener (`onSnapshot`) syncing incoming dine-in orders directly to the kitchen/counter screen.
 - **Daily-Resetting Sequential Bill Numbers:** Automatic bill sequence tracking backed by Firestore counter documents (`counters/bill_YYYY-MM-DD`).
 - **Bluetooth 58mm Thermal Printing (Android):** Direct ESC/POS printing to an **AT POS HOP-H58** printer via `react-native-bluetooth-classic` and a custom Expo config plugin (`plugins/withBluetoothPermissions.js`).
@@ -81,6 +82,8 @@ schezwan-delight/
 │   └── src/app/index.tsx          # Mobile-first QR menu UI
 └── owner-app/
     ├── app.json
+    ├── firebase.json
+    ├── firebaseConfig.ts          # Firebase app, Firestore cache & persistent Auth
     ├── package.json
     ├── tsconfig.json
     ├── assets/                    # App icons & thermal logo preview
@@ -90,11 +93,13 @@ schezwan-delight/
     │   └── generate_logo_bitmap.py
     └── src/
         ├── app/
-        │   ├── _layout.tsx
-        │   ├── index.tsx          # Live order queue & POS home
+        │   ├── _layout.tsx        # Auth-gated Expo Router stack
+        │   ├── index.tsx          # Live order queue, Sign Out & POS home
         │   ├── analytics.tsx      # Real-time KPIs & Top 3 view
         │   ├── history.tsx        # Calendar, Item-Wise Sales & exports
         │   └── printer.tsx        # Bluetooth printer pairing & test slip
+        ├── components/
+        │   └── OwnerLoginScreen.tsx # Login-only Email/Password auth screen
         └── utils/
             ├── billCounter.ts     # Sequential daily bill counter logic
             ├── escpos.ts          # ESC/POS command & raster builder
@@ -111,7 +116,7 @@ schezwan-delight/
 | Layer | Technologies |
 | :--- | :--- |
 | **Frontend / Mobile** | React Native, Expo, Expo Router, TypeScript |
-| **Backend & Database** | Firebase Cloud Firestore (real-time listeners) |
+| **Backend & Database** | Firebase Cloud Firestore (real-time listeners), Firebase Authentication (Email/Password), UID-allowlisted Firestore security rules, AsyncStorage (native session persistence) |
 | **Hosting & Builds** | Vercel (`customer-app`), Firebase Hosting (`owner-app` web), Expo EAS Build (Android APK) |
 | **Hardware Printing** | `react-native-bluetooth-classic`, custom ESC/POS raster & ticket builder |
 | **Exports & Utilities** | SheetJS (`xlsx`), Python (QR & 1-bit bitmap generators) |
@@ -122,9 +127,18 @@ schezwan-delight/
 
 ### Prerequisites
 - Node.js (LTS) and npm
-- A Firebase project with Cloud Firestore enabled (configure your own Firebase client config and Firestore security rules—authentication rules are recommended before production use)
+- A Firebase project with **Cloud Firestore** and **Email/Password Authentication** enabled (create authorized owner user accounts in Firebase Console → Authentication → Users)
 - Python 3 (optional, for regenerating QR codes or the thermal logo bitmap)
 - Android device paired with a 58mm Bluetooth ESC/POS printer (optional, for physical printing)
+
+### 0. Recreate Local Firestore Rules *(After Cloning)*
+
+`owner-app/firestore.rules` is intentionally gitignored so owner Firebase Auth UIDs are never committed to the public repository. After cloning, recreate `owner-app/firestore.rules` locally with your own Firebase Auth UID(s) in `isOwner()`, then deploy the rules from `owner-app/`:
+
+```bash
+cd owner-app
+npx firebase-tools deploy --only firestore:rules
+```
 
 ### 1. Run `owner-app` (Web Preview)
 
@@ -164,4 +178,12 @@ npx expo start --web
 
 ## Security & Deployment Considerations
 
-When adapting this architecture for another restaurant, enable **Firebase Authentication** and restrict Firestore read/write rules on `orders`, `counters`, and `menu` collections before sharing live deployment URLs publicly.
+- **Owner Authentication:** `owner-app` enforces Firebase Email/Password sign-in (login-only, no public registration) with persistent sessions (`AsyncStorage` on Android/iOS, default browser persistence on web) and a confirmation-guarded Sign Out control.
+- **Auth-Gated Listeners:** `owner-app/src/app/_layout.tsx` renders `OwnerLoginScreen` instead of the navigation stack while unauthenticated, ensuring no Firestore `onSnapshot` listeners attach until an authorized session is active.
+- **UID-Allowlisted Firestore Rules:** Operational data is locked down by explicit Firebase Auth UID allowlisting (`request.auth != null && request.auth.uid in [...]`) rather than bare `request.auth != null`:
+  - `menu/{itemId}`: public read (for the QR menu), owner-only write.
+  - `orders/{orderId}`: owner-only read, update, and delete; public `create` is allowed strictly when matching the schema-validated `PENDING` order payload sent by `customer-app` (no public `get` or `list`).
+  - `counters/{counterId}`: owner-only read and write (used solely by `owner-app` billing).
+  - Default deny rule blocks all other paths.
+- **Local Rules File:** `owner-app/firestore.rules` stays excluded via `.gitignore` so live owner UIDs remain private; recreate it locally from the Firebase Console **Rules** tab (or with your own UIDs) before deploying rules from a fresh clone.
+- **Optional Abuse Hardening:** If spam `PENDING` order submissions ever occur on a public QR deployment, consider enabling Firebase App Check or server-side rate limiting.
